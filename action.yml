@@ -1,0 +1,53 @@
+name: RabidProof
+description: >
+  Send CI test results to RabidProof. Fails when an AI claim does not match
+  them, when a test fails, or when the tests did not run. Unverified sessions pass with a warning unless you set
+  unverified to fail.
+inputs:
+  api-url:
+    description: RabidProof API. Must match the API's public URL, which is the OIDC audience.
+    required: false
+    default: https://api.rabidproof.com
+  results-file:
+    description: >
+      JSON file with passed, failed, skipped, total, and command.
+      Without it the action reports zero tests, which does not count as a pass.
+    required: false
+    default: ""
+  pytest-output:
+    description: >
+      A file with what the test command printed. Reads pytest, unittest, vitest,
+      jest, playwright, mocha, bun, node, and cargo totals. Used before results-file.
+    required: false
+    default: ""
+  test-exit-code:
+    description: The test command's exit code. Anything but 0 fails the check.
+    required: false
+    default: ""
+  claim-text:
+    description: Pull request description. Used as the claim when no session is linked.
+    required: false
+    default: ""
+  branch:
+    description: Pull request head branch. Links an open session on that branch.
+    required: false
+    default: ""
+  unverified:
+    description: pass (default) or fail. pass still prints a warning.
+    required: false
+    default: pass
+runs:
+  using: composite
+  steps:
+    - name: Check claims against CI
+      shell: bash
+      env:
+        RABIDPROOF_URL: ${{ inputs.api-url }}
+        RESULTS_FILE: ${{ inputs.results-file }}
+        PYTEST_OUTPUT: ${{ inputs.pytest-output }}
+        TEST_EXIT_CODE: ${{ inputs.test-exit-code }}
+        CLAIM_TEXT: ${{ inputs.claim-text }}
+        PR_BRANCH: ${{ inputs.branch }}
+        UNVERIFIED: ${{ inputs.unverified }}
+        GITHUB_TOKEN: ${{ github.token }}
+      run: python3 "${{ github.action_path }}/check.py"
